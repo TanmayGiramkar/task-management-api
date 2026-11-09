@@ -81,13 +81,15 @@ learns from it, and must be able to explain every decision in an interview.** So
   and never exposes stack traces
 - **Flyway** owns the schema. `V1__create_tasks_table.sql` (local DB was *baselined* at V1, so V1 never
   ran there), `V2__fix_task_column_lengths.sql` (title 100, description 500), `V3__create_users_table.sql`,
-  `V4__create_refresh_tokens_table.sql`, `V5__add_owner_to_tasks.sql` (nullable `owner_id`).
-  `spring.jpa.hibernate.ddl-auto=validate`. **The next migration is V6.**
+  `V4__create_refresh_tokens_table.sql`, `V5__add_owner_to_tasks.sql`, `V6__make_task_owner_required.sql`
+  (`owner_id` NOT NULL). `spring.jpa.hibernate.ddl-auto=validate`. **The next migration is V7.**
 - `Task` timestamps are truncated to microseconds to match the `TIMESTAMP(6)` columns, so create/update
   responses equal what later reads return
 - **Stage 2 — OpenAPI** (ADR 0001): springdoc-openapi 3.2.0 (pinned). Swagger UI at `/swagger-ui.html`,
   JSON at `/v3/api-docs`. Annotations on `TaskController`; each operation declares only the errors it can
-  return (`springdoc.override-with-generic-response=false`); example error bodies in `OpenApiExamples`
+  return (`springdoc.override-with-generic-response=false`); example error bodies in `OpenApiExamples`.
+  Parameter examples go in the `description` ("for example `report`"), never in `example`: Swagger UI
+  pre-fills `example` into the input box
 - **Stage 3 — Testing** (ADR 0002), 96 tests:
   - `*Test` = unit and web-slice tests, run by **surefire** (`mvnw.cmd test`, no Docker):
     `TaskServiceTest` (Mockito), `TaskControllerTest` (`@WebMvcTest` + `@MockitoBean`)
@@ -141,8 +143,6 @@ Test helpers live in `support` (test sources). Constructor injection only. Contr
 ### Known gaps
 - `spring.jpa.show-sql=true` should move to a dev-only profile.
 - `%` and `_` in `search` act as LIKE wildcards (bound parameters, so not injection). Optional fix.
-- `tasks.owner_id` is nullable: pre-Stage 4 local tasks (IDs 10–15) have no owner until the owner claims them
-  with an `UPDATE`. Then add a `V6` migration with `SET NOT NULL`. No index on `owner_id` yet (Stage 6, with `EXPLAIN ANALYZE`).
 - Access tokens cannot be revoked before they expire (≤ 15 min); logout only revokes the refresh token.
 - Revoked/expired refresh tokens are never deleted; add a scheduled clean-up when needed.
 - Rate limits are in memory (per instance) and keyed by `getRemoteAddr()`; needs Redis for several instances
