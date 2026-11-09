@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -144,6 +145,19 @@ class OpenApiDocumentationIT {
                         containsInAnyOrder("id", "title", "status", "createdAt", "updatedAt")))
                 .andExpect(jsonPath(parameters + "[?(@.name == 'direction')].schema.enum[*]",
                         containsInAnyOrder("asc", "desc")));
+    }
+
+    @Test
+    void parameterExamplesAreHintsInTheDescriptionNotPrefilledValues() throws Exception {
+        // Swagger UI copies a parameter's example (or schema example) into its input box
+        mockMvc.perform(get(API_DOCS))
+                .andExpect(jsonPath("$.paths.*.*.parameters[?(@.example)]", hasSize(0)))
+                .andExpect(jsonPath("$.paths.*.*.parameters[?(@.examples)]", hasSize(0)))
+                .andExpect(jsonPath("$.paths.*.*.parameters[*].schema[?(@.example)]", hasSize(0)))
+                .andExpect(jsonPath("$.paths['/tasks'].get.parameters[?(@.name == 'search')].description",
+                        contains(containsString("for example `report`"))))
+                .andExpect(jsonPath("$.paths['/tasks/{id}'].get.parameters[?(@.name == 'id')].description",
+                        contains(containsString("for example `10`"))));
     }
 
     @Test
