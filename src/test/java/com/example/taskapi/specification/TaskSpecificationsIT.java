@@ -14,11 +14,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Runs {@link TaskSpecifications} against real PostgreSQL, so the generated SQL (LOWER, LIKE, OR, NULL
@@ -64,12 +66,10 @@ class TaskSpecificationsIT {
     }
 
     @Test
-    void ownedByNeverMatchesTasksWithoutAnOwner() {
-        // Tasks created before Stage 4 have no owner (V5) and must be invisible to every user
-        taskRepository.save(new Task(null, "Legacy task", null, TaskStatus.TODO));
-
-        assertThat(titlesMatching(TaskSpecifications.ownedBy(owner.getId()))).doesNotContain("Legacy task");
-        assertThat(titlesMatching(TaskSpecifications.ownedBy(otherUser.getId()))).isEmpty();
+    void aTaskCannotBeSavedWithoutAnOwner() {
+        // Every task has an owner (V6), so the owner filter can never miss a task
+        assertThatThrownBy(() -> taskRepository.save(new Task(null, "No owner", null, TaskStatus.TODO)))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test

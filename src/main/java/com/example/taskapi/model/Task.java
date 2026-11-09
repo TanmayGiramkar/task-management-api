@@ -30,9 +30,10 @@ public class Task {
     private LocalDateTime updatedAt;
 
     // LAZY: responses never include the owner, and owner checks compare the foreign key, so the user
-    // row is not loaded. Nullable only because of tasks created before Stage 4 (see V5).
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "owner_id")
+    // row is not loaded. Required (V6): optional = false makes Hibernate reject a missing owner before
+    // the insert, and nullable = false matches the NOT NULL column.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
 
     public Task() {

@@ -1,7 +1,5 @@
 package com.example.taskapi;
 
-import com.example.taskapi.model.Task;
-import com.example.taskapi.model.TaskStatus;
 import com.example.taskapi.model.User;
 import com.example.taskapi.repository.TaskRepository;
 import com.example.taskapi.repository.UserRepository;
@@ -132,16 +130,5 @@ class TaskOwnershipIT {
                 .andExpect(jsonPath("$.totalElements").value(0));
         send(alice, get("/tasks"))
                 .andExpect(jsonPath("$.content[*].title", contains("Alice's private task")));
-    }
-
-    @Test
-    void tasksWithoutAnOwnerAreHiddenFromEveryone() throws Exception {
-        // Like the tasks that existed before Stage 4 (owner_id is NULL after V5)
-        long legacyId = taskRepository.save(new Task(null, "Legacy task", null, TaskStatus.TODO)).getId();
-
-        expectNotFound(send(alice, get("/tasks/{id}", legacyId)), legacyId);
-        send(alice, get("/tasks").param("search", "Legacy"))
-                .andExpect(jsonPath("$.totalElements").value(0));
-        assertThat(taskRepository.existsById(legacyId)).isTrue();
     }
 }
