@@ -34,6 +34,10 @@ import static org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON_VALUE;
                 examples = @ExampleObject(value = OpenApiExamples.INTERNAL_ERROR)))
 public class TaskController {
 
+    // Parameter examples go in the description, not in "example": Swagger UI pre-fills an example into
+    // the input box, and a pre-filled search or id usually matches nothing for the person trying it out
+    private static final String TASK_ID_DESCRIPTION = "Id of one of your tasks, for example `10`";
+
     private final TaskService taskService;
 
     public TaskController(TaskService taskService) {
@@ -77,7 +81,7 @@ public class TaskController {
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
             @Parameter(description = "Return only tasks with this status")
             @RequestParam(required = false) TaskStatus status,
-            @Parameter(description = "Case-insensitive text to find in the title or description", example = "report")
+            @Parameter(description = "Case-insensitive text to find in the title or description, for example `report`")
             @RequestParam(required = false) String search,
             @Parameter(description = "Field to sort by. Defaults to `id`",
                     schema = @Schema(allowableValues = {"id", "title", "status", "createdAt", "updatedAt"}))
@@ -105,7 +109,7 @@ public class TaskController {
             content = @Content(mediaType = APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class),
                     examples = @ExampleObject(value = OpenApiExamples.TASK_NOT_FOUND)))
     public TaskResponse getTaskById(@Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
-                                    @Parameter(description = "Task id", example = "10") @PathVariable Long id) {
+                                    @Parameter(description = TASK_ID_DESCRIPTION) @PathVariable Long id) {
         return taskService.getTaskById(currentUserId(jwt), id);
     }
 
@@ -132,7 +136,7 @@ public class TaskController {
                     examples = @ExampleObject(value = OpenApiExamples.TASK_NOT_FOUND)))
     public TaskResponse updateTask(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
-            @Parameter(description = "Task id", example = "10") @PathVariable Long id,
+            @Parameter(description = TASK_ID_DESCRIPTION) @PathVariable Long id,
             @Valid @RequestBody TaskRequest request) {
 
         return taskService.updateTask(currentUserId(jwt), id, request);
@@ -159,7 +163,7 @@ public class TaskController {
                     examples = @ExampleObject(value = OpenApiExamples.TASK_NOT_FOUND)))
     public TaskResponse patchTask(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
-            @Parameter(description = "Task id", example = "10") @PathVariable Long id,
+            @Parameter(description = TASK_ID_DESCRIPTION) @PathVariable Long id,
             @Valid @RequestBody TaskPatchRequest request) {
 
         return taskService.patchTask(currentUserId(jwt), id, request);
@@ -176,7 +180,7 @@ public class TaskController {
             content = @Content(mediaType = APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class),
                     examples = @ExampleObject(value = OpenApiExamples.TASK_NOT_FOUND)))
     public void deleteTask(@Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
-                           @Parameter(description = "Task id", example = "10") @PathVariable Long id) {
+                           @Parameter(description = TASK_ID_DESCRIPTION) @PathVariable Long id) {
         taskService.deleteTask(currentUserId(jwt), id);
     }
 

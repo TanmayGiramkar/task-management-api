@@ -49,11 +49,25 @@ class FlywayMigrationIT {
     }
 
     @Test
+    @Transactional // rolls back the inserted user, so the shared test database stays empty
     void databaseRejectsAnUnknownStatus() {
+        long ownerId = insertUser("status-check@example.com");
+
+        // Valid owner, so the only thing wrong is the status: the failure must come from the check constraint
+        assertThatThrownBy(() -> jdbcTemplate.update("""
+                INSERT INTO tasks (title, status, created_at, updated_at, owner_id)
+                VALUES ('Check constraint test', 'DONE', now(), now(), ?)""", ownerId))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("tasks_status_check");
+    }
+
+    @Test
+    void databaseRejectsATaskWithoutAnOwner() {
         assertThatThrownBy(() -> jdbcTemplate.update("""
                 INSERT INTO tasks (title, status, created_at, updated_at)
-                VALUES ('Check constraint test', 'DONE', now(), now())"""))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                VALUES ('No owner', 'TODO', now(), now())"""))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("owner_id");
     }
 
     @Test
@@ -66,6 +80,12 @@ class FlywayMigrationIT {
 
         assertThatThrownBy(() -> jdbcTemplate.update(insert))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private long insertUser(String email) {
+        return jdbcTemplate.queryForObject("""
+                INSERT INTO users (email, password_hash, created_at)
+                VALUES (?, 'not-a-real-hash', now()) RETURNING id""", Long.class, email);
     }
 
     private Integer columnLength(String column) {
