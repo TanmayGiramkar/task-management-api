@@ -103,7 +103,7 @@ learns from it, and must be able to explain every decision in an interview.** So
     `target/site/jacoco/index.html` (use `clean verify`). No coverage gate yet (Stage 8)
   - Surefire and failsafe `argLine` = `@{argLine} -javaagent:<mockito> -Duser.timezone=Asia/Kolkata`.
     IntelliJ JUnit runs need the VM option `-Duser.timezone=Asia/Kolkata` (see README)
-- **Stage 4 — Security** (ADR 0003 Problem Details, ADR 0004 auth design), 186 tests:
+- **Stage 4 — Security** (ADR 0003 Problem Details, ADR 0004 auth design), 187 tests (121 unit + 66 integration):
   - `POST /auth/register` (201; 409 taken email; password 8–72 chars and ≤ 72 bytes), `/auth/login`,
     `/auth/refresh`, `/auth/logout` (204). All `/auth/**`, Swagger and `/error` are public; everything else
     needs `Authorization: Bearer <JWT>`. Stateless, CSRF off
